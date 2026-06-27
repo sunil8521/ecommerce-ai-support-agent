@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Send, User, Headset, CheckCircle2, Clock, Bot, Loader2 } from 'lucide-react';
-import { Socket } from 'socket.io-client';
+import { ArrowLeft, Send, UserCheck, CheckCircle2, Ticket, Loader2, Bot } from 'lucide-react';
 import { useAdminSocketStore } from '@/lib/admin-socket-store';
 import clsx from 'clsx';
 
@@ -23,6 +22,7 @@ export default function TicketChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState('');
   const { socket, joinRoom, leaveRoom } = useAdminSocketStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -36,7 +36,6 @@ export default function TicketChatPage() {
 
   const fetchTicketAndHistory = async () => {
     try {
-      // Fetch tickets to find this one (quick hack since we don't have a GET /tickets/:id yet)
       const res = await fetch('/api/tickets');
       const data = await res.json();
       const currentTicket = data.tickets.find((t: any) => t.id === ticketId);
@@ -48,7 +47,6 @@ export default function TicketChatPage() {
 
       setTicket(currentTicket);
 
-      // Fetch AI chat history
       const historyRes = await fetch(`/api/threads/${currentTicket.threadId}/messages`);
       const historyData = await historyRes.json();
       
@@ -56,7 +54,8 @@ export default function TicketChatPage() {
         const history = historyData.messages.map((m: any) => ({
           id: Math.random().toString(),
           role: m.role,
-          content: m.content
+          content: m.content,
+          isHuman: m.role === 'human' || (m.role === 'assistant' && m.isHuman)
         }));
         setMessages(history);
       }
@@ -85,7 +84,7 @@ export default function TicketChatPage() {
       setTicket((prev: any) => prev ? { ...prev, status: 'RESOLVED' } : prev);
       setMessages(prev => [...prev, {
         id: Math.random().toString(),
-        role: 'system', // or assistant, but we don't have a system UI in admin panel yet, let's use assistant
+        role: 'system',
         content: `⚠️ ${data.message}`,
         isHuman: false
       } as any]);
@@ -101,36 +100,25 @@ export default function TicketChatPage() {
     };
   }, [socket, ticket, joinRoom, leaveRoom]);
 
-  const handleTakeOver = async () => {
+  const updateStatus = async (status: string) => {
+    setActionLoading(status);
     try {
       const res = await fetch(`/api/tickets/${ticketId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'ASSIGNED' })
+        body: JSON.stringify({ status })
       });
       const data = await res.json();
       if (data.success) {
         setTicket(data.ticket);
+        if (status === 'RESOLVED') {
+          router.push('/admin/tickets');
+        }
       }
     } catch (err) {
       console.error(err);
-    }
-  };
-
-  const handleResolve = async () => {
-    try {
-      const res = await fetch(`/api/tickets/${ticketId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'RESOLVED' })
-      });
-      const data = await res.json();
-      if (data.success) {
-        setTicket(data.ticket);
-        router.push('/admin/tickets');
-      }
-    } catch (err) {
-      console.error(err);
+    } finally {
+      setActionLoading('');
     }
   };
 
@@ -138,7 +126,6 @@ export default function TicketChatPage() {
     e.preventDefault();
     if (!inputValue.trim() || !socket || !ticket) return;
 
-    // Send to user
     socket.emit('admin-message', {
       checkPointId: ticket.threadId,
       content: inputValue.trim()
@@ -150,128 +137,148 @@ export default function TicketChatPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
       </div>
     );
   }
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col premium-card overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-white">
+    <div className="h-[calc(100vh-8rem)] flex flex-col bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      {/* Chat header */}
+      <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-slate-200 bg-white">
         <div className="flex items-center gap-4">
-          <button 
+          <button
             onClick={() => router.push('/admin/tickets')}
-            className="p-2 hover:bg-slate-50 rounded-lg text-slate-500 transition-colors"
+            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h2 className="font-bold text-slate-900 line-clamp-2">
-              Ticket: {ticket.reason}
-            </h2>
+            <p className="font-semibold text-[#0F172A] text-sm">
+              {ticket.reason}
+            </p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Thread: {ticket.threadId} &bull; User: {ticket.user?.fullName || 'Guest'}
+              Thread: {ticket.threadId.slice(-8)} &bull; User: {ticket.user?.fullName || 'Guest'}
             </p>
           </div>
         </div>
-
-        <div className="flex shrink-0 items-center gap-3">
-          <span className={clsx(
-            "text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider border",
-            ticket.status === 'ASSIGNED' ? "bg-blue-50 text-blue-700 border-blue-200" : 
-            ticket.status === 'OPEN' ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-50 text-slate-700 border-slate-200"
-          )}>
-            {ticket.status}
-          </span>
+        <div className="flex items-center gap-3">
           {ticket.status === 'OPEN' && (
             <button
-              onClick={handleTakeOver}
-              className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-sm font-bold rounded-xl shadow-md shadow-indigo-200 transition-all cursor-pointer hover:scale-105 active:scale-95"
+              onClick={() => updateStatus('ASSIGNED')}
+              disabled={actionLoading === 'ASSIGNED'}
+              className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm"
             >
-              <Headset className="w-4 h-4" />
-              Take Over Chat
+              {actionLoading === 'ASSIGNED' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
+              Assign to Me
             </button>
           )}
-          {ticket.status === 'ASSIGNED' && (
+          {(ticket.status === 'ASSIGNED' || ticket.status === 'WAITING_FOR_CUSTOMER') && (
             <button
-              onClick={handleResolve}
-              className="flex items-center gap-2 whitespace-nowrap px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold rounded-xl shadow-md shadow-emerald-200 transition-all cursor-pointer hover:scale-105 active:scale-95"
+              onClick={() => updateStatus('RESOLVED')}
+              disabled={actionLoading === 'RESOLVED'}
+              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white text-xs font-semibold rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors shadow-sm"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              Resolve Issue
+              {actionLoading === 'RESOLVED' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+              Resolve
             </button>
           )}
         </div>
       </div>
 
-      {/* Chat Area */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50">
-        {messages.map((msg, idx) => (
-          <div
-            key={idx}
-            className={clsx(
-              "flex gap-3 max-w-[75%]",
-              msg.role === 'assistant' ? "ml-auto flex-row-reverse" : ""
-            )}
-          >
-            <div className={clsx(
-              "w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center shadow-sm",
-              msg.role === 'user' ? "bg-slate-200 text-slate-600" : 
-              msg.isHuman ? "bg-emerald-500 text-white" : "bg-primary text-white"
-            )}>
-              {msg.role === 'user' ? <User className="w-4 h-4" /> : 
-               msg.isHuman ? <Headset className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
-            </div>
-            
-            <div>
-              <span className={clsx(
-                "text-[11px] font-semibold text-slate-400 mb-1 block",
-                msg.role === 'assistant' ? "text-right" : ""
-              )}>
-                {msg.role === 'user' ? 'Customer' : msg.isHuman ? 'Customer Care (You)' : 'AI Agent'}
-              </span>
-              <div className={clsx(
-                "p-3 rounded-2xl text-sm shadow-sm whitespace-pre-wrap",
-                msg.role === 'user'
-                  ? "bg-white text-slate-800 border border-slate-200 rounded-tl-none"
-                  : msg.role === 'system' || msg.content.startsWith('⚠️')
-                    ? "bg-slate-200 text-slate-700 font-semibold"
-                    : msg.isHuman 
-                      ? "bg-emerald-500 text-white rounded-tr-none"
-                      : "bg-primary text-white rounded-tr-none"
-              )}>
-                {msg.content}
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-slate-50">
+        {messages.length === 0 && (
+          <div className="text-center text-slate-400 py-12">
+            <Ticket className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">
+              No messages yet. Start the conversation.
+            </p>
+          </div>
+        )}
+        {messages.map((msg, idx) => {
+          if (msg.role === 'system') {
+            return (
+              <div key={idx} className="flex justify-center my-3">
+                <div className="bg-slate-100 border border-slate-200 text-slate-500 text-[11px] font-semibold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-2">
+                   <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                   {msg.content.replace('⚠️ ', '')}
+                </div>
+              </div>
+            );
+          }
+
+          const isCustomer = msg.role === 'user';
+          const isAi = !isCustomer && !msg.isHuman;
+          const isAdmin = !isCustomer && msg.isHuman;
+
+          return (
+            <div
+              key={idx}
+              className={clsx(
+                "flex gap-3 max-w-[75%]",
+                !isCustomer ? "ml-auto flex-row-reverse" : ""
+              )}
+            >
+              <div
+                className={clsx(
+                  "w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold shadow-sm",
+                  isCustomer && "bg-slate-200 text-slate-700",
+                  isAi && "bg-purple-100 text-purple-700",
+                  isAdmin && "bg-indigo-100 text-indigo-700"
+                )}
+              >
+                {isCustomer ? 'U' : isAdmin ? 'A' : <Bot className="w-4 h-4" />}
+              </div>
+              <div
+                className={clsx(
+                  "rounded-2xl px-4 py-3 text-sm shadow-sm",
+                  isCustomer && "bg-white border border-slate-200 text-[#0F172A] rounded-tl-sm",
+                  isAi && "bg-purple-50 text-purple-900 border border-purple-100 rounded-tr-sm",
+                  isAdmin && "bg-indigo-600 text-white rounded-tr-sm"
+                )}
+              >
+                {!isCustomer && (
+                  <p className={clsx(
+                    "text-[10px] font-bold mb-1 uppercase tracking-wider",
+                    isAdmin ? "text-indigo-200" : "text-purple-500"
+                  )}>
+                    {isAdmin ? 'Human Agent' : 'Support Assistant'}
+                  </p>
+                )}
+                <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Area */}
+      {/* Input */}
       {ticket.status === 'ASSIGNED' ? (
-        <form onSubmit={handleSend} className="p-4 bg-white border-t border-slate-100 flex gap-3">
-          <input
-            type="text"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Type your message to the customer..."
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-          />
-          <button
-            type="submit"
-            disabled={!inputValue.trim()}
-            className="px-5 bg-primary hover:bg-primary/90 text-white rounded-xl font-medium shadow-sm disabled:opacity-50 transition-colors flex items-center justify-center"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </form>
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-200 bg-white">
+          <form onSubmit={handleSend} className="flex gap-3">
+            <input
+              type="text"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder="Type your message to the customer..."
+              className="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all font-medium placeholder:text-slate-400 text-slate-900"
+            />
+            <button
+              type="submit"
+              disabled={!inputValue.trim()}
+              className="px-5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm flex items-center justify-center cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
       ) : (
         <div className="p-4 bg-slate-50 border-t border-slate-100 text-center">
-          <p className="text-sm text-slate-500 flex items-center justify-center gap-2">
-            <Clock className="w-4 h-4" />
-            {ticket.status === 'OPEN' ? 'Take over this ticket to chat with the customer.' : 'This ticket is closed/resolved.'}
+          <p className="text-sm text-slate-500 flex items-center justify-center gap-2 font-medium">
+            <CheckCircle2 className="w-4 h-4 text-slate-400" />
+            {ticket.status === 'OPEN' ? 'Take over this ticket to chat with the customer.' : 'This ticket is closed or resolved.'}
           </p>
         </div>
       )}

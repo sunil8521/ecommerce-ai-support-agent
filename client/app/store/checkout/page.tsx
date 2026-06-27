@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Minus, Plus, Trash2, ArrowLeft, ShieldCheck, ShoppingBag, CheckCircle, MapPin } from 'lucide-react';
+import { Minus, Plus, Trash2, ArrowLeft, CreditCard, MapPin, AlertCircle, CheckCircle2, ShoppingBag } from 'lucide-react';
 import Script from 'next/script';
 
 interface CartItem {
@@ -42,7 +42,6 @@ export default function CheckoutPage() {
         setLoading(false);
       }
     };
-
     loadCart();
   }, []);
 
@@ -75,6 +74,10 @@ export default function CheckoutPage() {
 
   const handlePayment = async () => {
     if (cartItems.length === 0) return;
+    if (!shippingInfo.addressLine || !shippingInfo.state || !shippingInfo.country || !shippingInfo.pincode) {
+      setPaymentError('Please fill in all address fields');
+      return;
+    }
     setIsProcessing(true);
     setPaymentError('');
 
@@ -96,8 +99,8 @@ export default function CheckoutPage() {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_T5qT5Wea5n3h1Y',
         amount: data.order.amount,
         currency: data.order.currency,
-        name: 'NovaBuy Ecommerce',
-        description: 'Store Purchase',
+        name: 'Nexora Store',
+        description: 'Order Payment',
         order_id: data.order.id,
         handler: async function (response: any) {
           try {
@@ -136,28 +139,8 @@ export default function CheckoutPage() {
           contact: '9999999999'
         },
         theme: {
-          color: '#4f46e5' // primary indigo
+          color: '#4F46E5' // primary indigo
         },
-        config: {
-          display: {
-            blocks: {
-              upi_and_card: {
-                name: 'Pay using UPI or Card',
-                instruments: [
-                  { 
-                    method: 'upi',
-                    flows: ['qr', 'collect'] 
-                  },
-                  { method: 'card' }
-                ]
-              }
-            },
-            sequence: ['block.upi_and_card'],
-            preferences: {
-              show_default_blocks: false
-            }
-          }
-        }
       };
 
       const paymentObject = new (window as any).Razorpay(options);
@@ -177,247 +160,244 @@ export default function CheckoutPage() {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto px-6 py-20 text-center">
-        <p className="text-slate-500 text-sm">Loading your cart...</p>
+      <div className="flex items-center justify-center py-20">
+        <div className="w-8 h-8 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
       </div>
     );
   }
 
   if (orderPlaced) {
     return (
-      <div className="max-w-3xl mx-auto px-6 py-12 space-y-8">
-        <div className="text-center space-y-4">
-          <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mx-auto border border-emerald-100 text-emerald-600">
-            <CheckCircle className="w-10 h-10 animate-bounce" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Payment Successful!</h1>
-            <p className="text-slate-500 mt-2">
-              Thank you for your purchase. Your order has been placed securely.
-            </p>
-          </div>
+      <div className="max-w-lg mx-auto px-4 py-20 text-center">
+        <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6">
+          <CheckCircle2 className="w-8 h-8 text-emerald-600" />
         </div>
-
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-          <div className="bg-slate-50 p-4 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-             <div>
-               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Order ID</p>
-               <p className="font-mono text-slate-900 font-medium">{mockOrderNum}</p>
-             </div>
-             <div>
-               <Link href="/store/orders" className="btn-primary py-2 px-4 text-sm whitespace-nowrap">
-                 View in My Orders
-               </Link>
-             </div>
-          </div>
-          
-          <div className="p-4 sm:p-6 divide-y divide-slate-100">
+        <h1 className="text-2xl font-bold text-[#0F172A] mb-2">
+          Payment Successful!
+        </h1>
+        <p className="text-slate-500 mb-2">
+          Your order #{mockOrderNum} has been placed. You can view it in your orders page.
+        </p>
+        <div className="bg-white border border-slate-100 rounded-xl overflow-hidden shadow-sm mb-8 mt-6">
+          <div className="p-4 divide-y divide-slate-100">
             {orderedItems.map(item => {
                const isUrl = item.image.startsWith('http://') || item.image.startsWith('https://');
                return (
-                 <div key={item.id} className="py-4 first:pt-0 last:pb-0 flex items-center gap-4">
-                    <div className="w-16 h-16 bg-slate-50 rounded-xl flex items-center justify-center overflow-hidden shrink-0 border border-slate-100">
-                      {isUrl ? <img src={item.image} alt={item.name} className="w-full h-full object-cover" /> : <span className="text-2xl">{item.image}</span>}
+                 <div key={item.id} className="py-3 first:pt-0 last:pb-0 flex items-center gap-3">
+                    <div className="w-12 h-12 bg-slate-50 rounded-lg flex items-center justify-center overflow-hidden shrink-0 border border-slate-100">
+                      {isUrl ? <img src={item.image} alt={item.name} className="w-full h-full object-cover" /> : <ShoppingBag className="w-5 h-5 text-slate-400" />}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-bold text-slate-900 line-clamp-1">{item.name}</h4>
-                      <p className="text-sm text-slate-500 mt-0.5">Qty: {item.qty}</p>
-                    </div>
-                    <div className="text-right font-bold text-slate-900">
-                      ₹{(item.price * item.qty).toLocaleString()}
+                    <div className="flex-1 min-w-0 text-left">
+                      <h4 className="font-semibold text-slate-900 text-sm line-clamp-1">{item.name}</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Qty: {item.qty}</p>
                     </div>
                  </div>
                )
             })}
           </div>
         </div>
-        
-        <div className="text-center pt-4">
-          <Link href="/store" className="text-indigo-600 hover:text-indigo-700 font-semibold inline-flex items-center justify-center gap-2">
-            <ArrowLeft className="w-4 h-4" /> Continue Shopping
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (cartItems.length === 0) {
-    return (
-      <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-6">
-        <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-400">
-          <ShoppingBag className="w-8 h-8" />
-        </div>
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold text-slate-900">Your cart is empty</h1>
-          <p className="text-sm text-slate-500">Add some products to your cart before checking out.</p>
-        </div>
-        <div className="pt-2">
-          <Link href="/store" className="btn-primary">
-            Browse Products
-          </Link>
-        </div>
+        <Link href="/store/orders" className="btn-primary inline-flex">
+          View My Orders
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Load Razorpay SDK */}
       <Script src="https://checkout.razorpay.com/v1/checkout.js" />
 
-      {/* Back */}
-      <Link href="/store" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600 transition-colors mb-6">
-        <ArrowLeft className="w-4 h-4" /> Continue Shopping
+      <Link
+        href="/store"
+        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600 transition-colors mb-6"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back to store
       </Link>
 
-      <h1 className="text-2xl font-bold text-slate-900 mb-8">Shopping Cart</h1>
+      <h1 className="text-2xl font-bold text-[#0F172A] mb-6">Checkout</h1>
 
       {paymentError && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-medium">
+        <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm mb-6">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           {paymentError}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Cart Items */}
-        <div className="lg:col-span-2 space-y-4">
-          {cartItems.map((item) => {
-            const isUrl = item.image.startsWith('http://') || item.image.startsWith('https://');
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Cart items */}
+        <div>
+          <h2 className="text-lg font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-indigo-600" />
+            Cart Items ({cartItems.reduce((s, i) => s + i.qty, 0)})
+          </h2>
 
-            return (
-              <div key={item.id} className="premium-card p-5 flex items-center gap-5">
-                {/* Image */}
-                <div className="w-20 h-20 rounded-xl bg-slate-50 flex items-center justify-center relative overflow-hidden shrink-0">
-                  {isUrl ? (
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-4xl">{item.image || '📦'}</span>
-                  )}
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-semibold text-slate-900 line-clamp-1">
-                    {item.name}
-                  </h3>
-                  <p className="text-lg font-bold text-slate-900 mt-1">₹{item.price.toLocaleString()}</p>
-                </div>
-
-                {/* Quantity */}
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    onClick={() => handleQtyChange(item.id, -1)}
-                    className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="w-10 text-center text-sm font-bold text-slate-900">{item.qty}</span>
-                  <button
-                    onClick={() => handleQtyChange(item.id, 1)}
-                    className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-
-                {/* Total */}
-                <div className="text-right shrink-0 w-24">
-                  <p className="text-sm font-bold text-slate-900">₹{(item.price * item.qty).toLocaleString()}</p>
-                </div>
-
-                {/* Remove */}
-                <button
-                  onClick={() => handleRemove(item.id)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+          {cartItems.length === 0 ? (
+            <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+              <p className="text-slate-500 text-sm">Your cart is empty</p>
+              <Link
+                href="/store"
+                className="text-indigo-600 text-sm font-medium mt-2 inline-block hover:underline"
+              >
+                Continue shopping
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {cartItems.map((item) => {
+                const isUrl = item.image.startsWith('http://') || item.image.startsWith('https://');
+                return (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-100"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            );
-          })}
+                  <div className="w-14 h-14 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center flex-shrink-0">
+                    {isUrl ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-full h-full object-cover rounded-lg"
+                      />
+                    ) : (
+                      <ShoppingBag className="w-5 h-5 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-[#0F172A] text-sm truncate">
+                      {item.name}
+                    </p>
+                    <p className="text-sm text-slate-500">
+                      ₹{item.price.toLocaleString('en-IN')}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1.5">
+                       <button onClick={() => handleQtyChange(item.id, -1)} className="w-5 h-5 rounded border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50">
+                         <Minus className="w-3 h-3" />
+                       </button>
+                       <span className="text-xs font-semibold">{item.qty}</span>
+                       <button onClick={() => handleQtyChange(item.id, 1)} className="w-5 h-5 rounded border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50">
+                         <Plus className="w-3 h-3" />
+                       </button>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <span className="font-semibold text-[#0F172A]">
+                      ₹{(item.price * item.qty).toLocaleString('en-IN')}
+                    </span>
+                    <button
+                      onClick={() => handleRemove(item.id)}
+                      className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )})}
 
-          {/* Shipping Info Card */}
-          <div className="premium-card p-5 mt-6">
-            <div className="flex items-center gap-2 mb-4">
-              <MapPin className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-bold text-slate-900">Shipping Address</h3>
-            </div>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Street Address</label>
-                <input
-                  type="text"
-                  value={shippingInfo.addressLine}
-                  onChange={(e) => setShippingInfo({ ...shippingInfo, addressLine: e.target.value })}
-                  placeholder="123 Tech Park, Phase 1"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">State</label>
-                  <input
-                    type="text"
-                    value={shippingInfo.state}
-                    onChange={(e) => setShippingInfo({ ...shippingInfo, state: e.target.value })}
-                    placeholder="Karnataka"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all"
-                  />
+              {/* Total Summary */}
+              <div className="pt-4 space-y-2 border-t border-slate-200">
+                <div className="flex justify-between text-sm text-slate-500">
+                  <span>Subtotal</span>
+                  <span className="font-medium text-[#0F172A]">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Pincode</label>
-                  <input
-                    type="text"
-                    value={shippingInfo.pincode}
-                    onChange={(e) => setShippingInfo({ ...shippingInfo, pincode: e.target.value })}
-                    placeholder="560001"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-all"
-                  />
+                <div className="flex justify-between text-sm text-slate-500">
+                  <span>Shipping</span>
+                  <span className={`font-medium ${shipping === 0 ? 'text-emerald-600' : 'text-[#0F172A]'}`}>
+                    {shipping === 0 ? 'FREE' : `₹${shipping}`}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                  <span className="font-semibold text-[#0F172A]">Total</span>
+                  <span className="text-xl font-bold text-[#0F172A]">
+                    ₹{total.toLocaleString('en-IN')}
+                  </span>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Order Summary */}
-        <div className="lg:col-span-1">
-          <div className="premium-card p-6 space-y-5 sticky top-24">
-            <h2 className="text-lg font-bold text-slate-900">Order Summary</h2>
+        {/* Address form */}
+        <div>
+          <h2 className="text-lg font-semibold text-[#0F172A] mb-4 flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-indigo-600" />
+            Shipping Address
+          </h2>
 
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between text-slate-600">
-                <span>Subtotal ({cartItems.reduce((s, i) => s + i.qty, 0)} items)</span>
-                <span className="font-semibold text-slate-900">₹{subtotal.toLocaleString()}</span>
+          <div className="premium-card p-6 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
+                Address Line
+              </label>
+              <input
+                type="text"
+                value={shippingInfo.addressLine}
+                onChange={(e) => setShippingInfo({...shippingInfo, addressLine: e.target.value})}
+                placeholder="123 Main Street, Apt 4B"
+                className="input-premium"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
+                  State
+                </label>
+                <input
+                  type="text"
+                  value={shippingInfo.state}
+                  onChange={(e) => setShippingInfo({...shippingInfo, state: e.target.value})}
+                  placeholder="Maharashtra"
+                  className="input-premium"
+                />
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Shipping</span>
-                <span className={`font-semibold ${shipping === 0 ? 'text-emerald-600' : 'text-slate-900'}`}>
-                  {shipping === 0 ? 'FREE' : `₹${shipping}`}
-                </span>
+              <div>
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
+                  Country
+                </label>
+                <input
+                  type="text"
+                  value={shippingInfo.country}
+                  onChange={(e) => setShippingInfo({...shippingInfo, country: e.target.value})}
+                  placeholder="India"
+                  className="input-premium"
+                />
               </div>
-              <div className="border-t border-slate-100 pt-3 flex justify-between">
-                <span className="font-bold text-slate-900">Total</span>
-                <span className="text-xl font-bold text-slate-900">₹{total.toLocaleString()}</span>
-              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-[#0F172A] mb-1.5">
+                Pincode
+              </label>
+              <input
+                type="text"
+                value={shippingInfo.pincode}
+                onChange={(e) => setShippingInfo({...shippingInfo, pincode: e.target.value})}
+                placeholder="400001"
+                className="input-premium"
+              />
             </div>
 
             <button
               onClick={handlePayment}
-              disabled={isProcessing || !shippingInfo.addressLine || !shippingInfo.state || !shippingInfo.pincode}
-              className="btn-primary w-full cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
-              style={{ padding: '14px 24px', fontSize: '15px' }}
+              disabled={isProcessing || cartItems.length === 0}
+              className="w-full btn-primary py-4 justify-center disabled:opacity-50 disabled:cursor-not-allowed mt-2"
             >
-              {isProcessing ? 'Processing...' : 'Pay with Razorpay'}
+              {isProcessing ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <CreditCard className="w-5 h-5" />
+                  Pay ₹{total.toLocaleString('en-IN')}
+                </>
+              )}
             </button>
 
-            <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400 pt-1">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Secure checkout by Razorpay</span>
-            </div>
+            <p className="text-xs text-slate-400 text-center flex items-center justify-center gap-1 mt-3">
+              <AlertCircle className="w-3 h-3" />
+              Secure payment via Razorpay
+            </p>
           </div>
         </div>
       </div>

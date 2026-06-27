@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Star, ShoppingCart, Truck, Shield, RotateCcw, ArrowLeft } from 'lucide-react';
+import { Star, ShoppingBag, Truck, Package, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { getProductBySlug } from '@/lib/api';
 import CartActions from '@/components/CartActions';
 
@@ -67,7 +67,7 @@ function getProductDetails(name: string) {
   };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: slug } = await params;
   let product = null;
 
@@ -95,69 +95,105 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const reviews = 50 + (product.name.length * 13) % 950;
   
   const discount = product.oldPrice && product.oldPrice > product.newPrice
-    ? `${Math.round(((product.oldPrice - product.newPrice) / product.oldPrice) * 100)}% off`
-    : null;
-
-  const isUrl = product.image.startsWith('http://') || product.image.startsWith('https://');
+    ? Math.round(((product.oldPrice - product.newPrice) / product.oldPrice) * 100)
+    : 0;
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-slate-400 mb-8">
-        <Link href="/store" className="hover:text-indigo-600 transition-colors">Store</Link>
-        <span>/</span>
-        <span className="text-slate-600">{details.category}</span>
-        <span>/</span>
-        <span className="text-slate-900 font-medium">{product.name}</span>
-      </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Back link */}
+      <Link
+        href="/store"
+        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600 transition-colors mb-6"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back to store
+      </Link>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        {/* Product Image */}
-        <div className="premium-card aspect-square flex items-center justify-center bg-slate-50 relative overflow-hidden">
-          {isUrl ? (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+        {/* Image */}
+        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 aspect-square flex items-center justify-center">
+          {product.image && product.image.startsWith('http') ? (
             <img
               src={product.image}
               alt={product.name}
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="text-[120px]">{product.image || '📦'}</span>
+            <div className="text-center p-8">
+              <ShoppingBag className="w-20 h-20 text-slate-300 mx-auto mb-4" />
+              <p className="text-slate-400 font-medium">{product.name}</p>
+            </div>
           )}
         </div>
 
-        {/* Product Info */}
-        <div className="space-y-6">
-          <div>
-            <p className="text-sm font-medium text-indigo-600 mb-2">{details.category}</p>
-            <h1 className="text-3xl font-bold text-slate-900 leading-tight">{product.name}</h1>
-          </div>
+        {/* Details */}
+        <div className="flex flex-col">
+          <span className="text-xs font-semibold text-indigo-600 uppercase tracking-wider mb-2">
+            {details.category}
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] mb-3">
+            {product.name}
+          </h1>
 
           {/* Rating */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1 px-2 py-1 bg-green-600 rounded-lg text-sm text-white font-bold">
-              {rating} <Star className="w-3 h-3 fill-white" />
+          <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-0.5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star
+                  key={i}
+                  className={`w-4 h-4 ${
+                    i < 4
+                      ? 'text-amber-400 fill-amber-400'
+                      : 'text-slate-200 fill-slate-200'
+                  }`}
+                />
+              ))}
             </div>
-            <span className="text-sm text-slate-500">{reviews.toLocaleString()} ratings</span>
+            <span className="text-sm text-slate-500">{rating} ({reviews} reviews)</span>
           </div>
 
           {/* Price */}
-          <div className="flex items-baseline gap-3">
-            <span className="text-4xl font-bold text-slate-900">₹{product.newPrice.toLocaleString('en-IN')}</span>
-            {product.oldPrice && (
-              <span className="text-xl text-slate-400 line-through">₹{product.oldPrice.toLocaleString('en-IN')}</span>
-            )}
-            {discount && (
-              <span className="text-sm font-bold text-green-600 bg-green-50 px-2 py-1 rounded-lg">{discount}</span>
+          <div className="flex items-baseline gap-3 mb-6">
+            <span className="text-3xl font-bold text-[#0F172A]">
+              ₹{product.newPrice.toLocaleString('en-IN')}
+            </span>
+            {product.oldPrice && product.oldPrice > 0 && (
+              <>
+                <span className="text-lg text-slate-400 line-through">
+                  ₹{product.oldPrice.toLocaleString('en-IN')}
+                </span>
+                {discount > 0 && (
+                  <span className="badge-danger">-{discount}% OFF</span>
+                )}
+              </>
             )}
           </div>
 
-          <p className="text-slate-600 leading-relaxed">{details.description}</p>
+          {/* Stock */}
+          <div className="flex items-center gap-2 mb-6">
+            {product.quantity > 0 ? (
+              <>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span className="text-sm text-emerald-700 font-medium">
+                  In Stock — {product.quantity} units available
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="w-2 h-2 rounded-full bg-red-500" />
+                <span className="text-sm text-red-600 font-medium">
+                  Out of Stock
+                </span>
+              </>
+            )}
+          </div>
 
-          {/* Specs */}
-          <div className="space-y-3">
+          <p className="text-slate-600 leading-relaxed mb-6">{details.description}</p>
+          
+          <div className="space-y-3 mb-8">
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Specifications</h3>
             <div className="flex flex-wrap gap-2">
-              {details.specs.map((spec) => (
+              {details.specs.map((spec: string) => (
                 <span key={spec} className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg border border-slate-200">
                   {spec}
                 </span>
@@ -165,24 +201,24 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             </div>
           </div>
 
-          {/* Actions */}
-          <CartActions product={{ id: product.id, name: product.name, price: product.newPrice, image: product.image }} />
-
-          {/* Trust Badges */}
-          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-100">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <Truck className="w-4 h-4 text-indigo-500" />
-              <span>Free Delivery</span>
+          {/* Features */}
+          <div className="space-y-3 mb-8 pt-4 border-t border-slate-100">
+            <div className="flex items-center gap-3 text-sm text-slate-600">
+              <Truck className="w-4.5 h-4.5 text-indigo-500" />
+              Free shipping on orders over ₹5,000
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <RotateCcw className="w-4 h-4 text-indigo-500" />
-              <span>7-Day Returns</span>
+            <div className="flex items-center gap-3 text-sm text-slate-600">
+              <Package className="w-4.5 h-4.5 text-indigo-500" />
+              Delivery in 3-5 business days
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <Shield className="w-4 h-4 text-indigo-500" />
-              <span>Secure Payment</span>
+            <div className="flex items-center gap-3 text-sm text-slate-600">
+              <ShieldCheck className="w-4.5 h-4.5 text-indigo-500" />
+              30-day return policy
             </div>
           </div>
+
+          {/* Add to cart */}
+          <CartActions product={{ id: product.id, name: product.name, price: product.newPrice, image: product.image }} />
         </div>
       </div>
     </div>

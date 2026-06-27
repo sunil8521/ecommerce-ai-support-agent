@@ -1,9 +1,31 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Ticket as TicketIcon, Clock, CheckCircle, AlertCircle, Bot, MessageSquare } from 'lucide-react';
+import Link from 'next/link';
 import { getMyTickets, Ticket } from '@/lib/api';
 import { useChatStore } from '@/lib/chat-store';
+import {
+  Ticket as TicketIcon,
+  ArrowLeft,
+  Clock,
+  UserCheck,
+  MessageCircle,
+  CheckCircle2,
+  XCircle,
+  Headset,
+} from 'lucide-react';
+
+const statusConfig: Record<string, any> = {
+  OPEN: { label: 'Open', color: 'badge-warning', icon: Clock },
+  ASSIGNED: { label: 'Assigned', color: 'badge-info', icon: UserCheck },
+  WAITING_FOR_CUSTOMER: {
+    label: 'Waiting',
+    color: 'badge-info',
+    icon: MessageCircle,
+  },
+  RESOLVED: { label: 'Resolved', color: 'badge-success', icon: CheckCircle2 },
+  CLOSED: { label: 'Closed', color: 'badge-danger', icon: XCircle },
+};
 
 export default function TicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -25,100 +47,102 @@ export default function TicketsPage() {
     loadTickets();
   }, []);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'OPEN': return 'bg-amber-100 text-amber-700 border-amber-200';
-      case 'ASSIGNED': return 'bg-blue-100 text-blue-700 border-blue-200';
-      case 'WAITING_FOR_CUSTOMER': return 'bg-purple-100 text-purple-700 border-purple-200';
-      case 'RESOLVED':
-      case 'CLOSED': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-      default: return 'bg-slate-100 text-slate-700 border-slate-200';
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'OPEN': return <AlertCircle className="w-3.5 h-3.5" />;
-      case 'ASSIGNED': return <Clock className="w-3.5 h-3.5" />;
-      case 'WAITING_FOR_CUSTOMER': return <MessageSquare className="w-3.5 h-3.5" />;
-      case 'RESOLVED':
-      case 'CLOSED': return <CheckCircle className="w-3.5 h-3.5" />;
-      default: return <AlertCircle className="w-3.5 h-3.5" />;
-    }
-  };
-
   return (
-    <div className="max-w-5xl mx-auto px-6 py-12">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-900">Support Tickets</h1>
-        <p className="text-sm text-slate-500 mt-1">View and track the status of your support requests.</p>
-      </div>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <Link
+        href="/store"
+        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600 transition-colors mb-6"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Back to store
+      </Link>
 
-      {/* AI Bot Recommendation Banner */}
-      <div className="bg-gradient-to-r from-indigo-500 to-violet-600 rounded-2xl p-6 mb-8 text-white shadow-lg flex flex-col md:flex-row items-center gap-6">
-        <div className="w-16 h-16 shrink-0 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
-          <Bot className="w-8 h-8 text-white" />
-        </div>
-        <div className="flex-1 text-center md:text-left">
-          <h3 className="text-lg font-bold mb-1">Get Instant Help with NovaBuy Bot</h3>
-          <p className="text-indigo-100 text-sm leading-relaxed max-w-2xl">
-            Did you know? You don&apos;t have to wait for a human agent! Use our intelligent AI Chat Bot in the bottom right corner to instantly resolve order issues, process returns, or ask product questions.
-          </p>
+      <h1 className="text-2xl font-bold text-[#0F172A] mb-2 flex items-center gap-2">
+        <TicketIcon className="w-6 h-6 text-indigo-600" />
+        Support Tickets
+      </h1>
+      <p className="text-slate-500 mb-6">
+        Track your support requests and their status.
+      </p>
+
+      {/* AI Chat Banner integrated with Target logic */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-gradient-to-r from-indigo-50 to-violet-50 border border-indigo-100 mb-8">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0">
+            <Headset className="w-5 h-5 text-indigo-600" />
+          </div>
+          <div>
+            <p className="font-semibold text-indigo-900 text-sm mb-0.5">
+              Need help?
+            </p>
+            <p className="text-indigo-700 text-sm max-w-md">
+              Use our AI chat assistant for instant support with orders, returns, or product questions!
+            </p>
+          </div>
         </div>
         <button 
           onClick={() => openChat()}
-          className="shrink-0 bg-white text-indigo-600 px-6 py-2.5 rounded-xl font-bold hover:bg-indigo-50 transition-colors shadow-sm cursor-pointer"
+          className="shrink-0 bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
         >
           Chat Now
         </button>
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="w-8 h-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+        <div className="flex items-center justify-center py-20">
+          <div className="w-8 h-8 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
         </div>
       ) : error ? (
-        <div className="bg-rose-50 border border-rose-100 text-rose-700 p-4 rounded-xl text-sm font-medium">
+        <div className="bg-rose-50 border border-rose-100 text-rose-700 p-4 rounded-xl text-sm font-medium mb-6">
           {error}
         </div>
       ) : tickets.length === 0 ? (
-        <div className="premium-card p-12 text-center">
-          <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-            <TicketIcon className="w-8 h-8 text-slate-300" />
-          </div>
-          <h3 className="text-lg font-bold text-slate-900 mb-2">No Support Tickets</h3>
-          <p className="text-slate-500 text-sm max-w-md mx-auto">
-            You haven&apos;t created any support tickets yet. If you need help, try asking our AI assistant first!
+        <div className="text-center py-20 bg-white rounded-2xl border border-slate-100">
+          <TicketIcon className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-slate-600 mb-1">
+            No tickets yet
+          </h3>
+          <p className="text-slate-400 text-sm">
+            Your support tickets will appear here.
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {tickets.map((ticket) => (
-            <div key={ticket.id} className="premium-card premium-card-hover p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${getStatusColor(ticket.status)}`}>
-                    {getStatusIcon(ticket.status)}
-                    {ticket.status.replace(/_/g, ' ')}
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">ID: {ticket.id.slice(0, 8)}</span>
+        <div className="space-y-3">
+          {tickets.map((ticket) => {
+            const config = statusConfig[ticket.status] || statusConfig['OPEN'];
+            const StatusIcon = config.icon;
+            return (
+              <div
+                key={ticket.id}
+                className="premium-card p-5 hover:shadow-md transition-shadow"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-xs font-mono text-slate-400">
+                        #{ticket.id.slice(-8).toUpperCase()}
+                      </p>
+                      <span className={config.color}>
+                        <StatusIcon className="w-3 h-3" />
+                        {config.label}
+                      </span>
+                    </div>
+                    <p className="font-medium text-[#0F172A] text-sm">
+                      {ticket.reason}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Created{' '}
+                      {new Date(ticket.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-base font-semibold text-slate-900 line-clamp-2">
-                  {ticket.reason}
-                </h3>
               </div>
-              <div className="shrink-0 text-left sm:text-right">
-                <p className="text-xs text-slate-400 font-medium mb-1">Created on</p>
-                <p className="text-sm font-semibold text-slate-700">
-                  {new Date(ticket.createdAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric'
-                  })}
-                </p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -11,7 +11,10 @@ import type { RunnableConfig } from "@langchain/core/runnables";
 // ═════════════════════════════════════════════════════════════════════
 // 1. RAG — Search Knowledge Base
 // ═════════════════════════════════════════════════════════════════════
-export const RAGTool = tool(async ({ query }) => {
+export const RAGTool = tool(async ({ query }, config?: RunnableConfig) => {
+    const threadId = config?.configurable?.thread_id;
+    if (threadId) emitSocketEvent(threadId, "bot-action", { action: "Searching knowledge base...", checkPointId: threadId });
+    
     console.log(`[RAGTool] Searching: "${query}"`);
 
     const results = await vectorStoreConnection.similaritySearch(query, 3);
@@ -32,7 +35,10 @@ export const RAGTool = tool(async ({ query }) => {
 // ═════════════════════════════════════════════════════════════════════
 // 2. Product Search — search catalog by keyword
 // ═════════════════════════════════════════════════════════════════════
-export const searchProductsTool = tool(async ({ query }) => {
+export const searchProductsTool = tool(async ({ query }, config?: RunnableConfig) => {
+    const threadId = config?.configurable?.thread_id;
+    if (threadId) emitSocketEvent(threadId, "bot-action", { action: "Fetching products...", checkPointId: threadId });
+
     console.log(`[ProductSearch] Searching: "${query}"`);
 
     const products = await searchProducts(query);
@@ -56,7 +62,10 @@ export const searchProductsTool = tool(async ({ query }) => {
 // ═════════════════════════════════════════════════════════════════════
 // 3. Product Details — get full info for a specific product
 // ═════════════════════════════════════════════════════════════════════
-export const getProductDetailsTool = tool(async ({ slug }) => {
+export const getProductDetailsTool = tool(async ({ slug }, config?: RunnableConfig) => {
+    const threadId = config?.configurable?.thread_id;
+    if (threadId) emitSocketEvent(threadId, "bot-action", { action: "Fetching products...", checkPointId: threadId });
+
     console.log(`[ProductDetails] Fetching: "${slug}"`);
 
     const product = await getProductBySlug(slug);
@@ -89,6 +98,9 @@ export const getProductDetailsTool = tool(async ({ slug }) => {
 // ═════════════════════════════════════════════════════════════════════
 export const getUserOrdersTool = tool(async (_input, config?: RunnableConfig) => {
     const userId = config?.configurable?.userId;
+    const threadId = config?.configurable?.thread_id;
+    if (threadId) emitSocketEvent(threadId, "bot-action", { action: "Fetching orders...", checkPointId: threadId });
+
     if (!userId) throw new Error("No user ID found in runtime context.");
 
     console.log(`[UserOrders] Fetching orders for user: ${userId}`);
@@ -120,7 +132,10 @@ ${items}`;
 // ═════════════════════════════════════════════════════════════════════
 // 5. Order Lookup — look up a specific order by ID
 // ═════════════════════════════════════════════════════════════════════
-export const lookupOrderTool = tool(async ({ orderId }) => {
+export const lookupOrderTool = tool(async ({ orderId }, config?: RunnableConfig) => {
+    const threadId = config?.configurable?.thread_id;
+    if (threadId) emitSocketEvent(threadId, "bot-action", { action: "Fetching orders...", checkPointId: threadId });
+
     console.log(`[OrderLookup] Looking up: "${orderId}"`);
 
     const order = await getOrderById(orderId);

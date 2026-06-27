@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageCircle, X, Send, Bot, User, Loader2, RotateCcw, Headset } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, User, Loader2, RotateCcw, Headset, Database, Zap, AlertTriangle, Check, X as XIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import clsx from 'clsx';
 import { useChatStore, QUICK_ACTIONS } from '@/lib/chat-store';
@@ -21,7 +21,8 @@ export default function ChatWidget() {
     pendingApproval,
     sendApprovalResponse,
     isAssignedToHuman,
-    isResolved
+    isResolved,
+    currentBotAction
   } = useChatStore();
 
   const [inputValue, setInputValue] = useState('');
@@ -89,7 +90,7 @@ export default function ChatWidget() {
       <button
         onClick={() => openChat()}
         className={clsx(
-          "fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-tr from-primary to-accent text-white rounded-full shadow-lg shadow-indigo-100 hover:scale-105 active:scale-95 transition-all z-50 flex items-center justify-center cursor-pointer",
+          "fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-tr from-indigo-600 to-violet-600 text-white rounded-full shadow-lg shadow-indigo-100 hover:scale-105 active:scale-95 transition-all z-50 flex items-center justify-center cursor-pointer",
           isOpen && "hidden"
         )}
       >
@@ -104,10 +105,9 @@ export default function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-6 right-6 w-[380px] h-[600px] max-h-[80vh] flex flex-col z-50 bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-100"
+            className="fixed bottom-6 right-6 w-[400px] h-[700px] max-h-[85vh] flex flex-col z-50 bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-100"
           >
-            {/* Header */}
-            <div className="bg-gradient-to-r from-primary to-accent px-5 py-4 flex items-center justify-between text-white">
+            <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-4 flex items-center justify-between text-white">
               <div className="flex items-center gap-3">
                 <div className={clsx("w-9 h-9 rounded-xl flex items-center justify-center shadow-inner", isAssignedToHuman ? "bg-emerald-500/20" : "bg-white/20")}>
                   {isAssignedToHuman ? <Headset className="w-5 h-5 text-white" strokeWidth={2} /> : <Bot className="w-5 h-5 text-white" strokeWidth={2} />}
@@ -136,7 +136,7 @@ export default function ChatWidget() {
               {/* Loading previous messages spinner */}
               {isLoadingHistory && (
                 <div className="flex items-center justify-center py-8">
-                  <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
                   <span className="text-xs text-muted ml-2 font-medium">Loading conversation...</span>
                 </div>
               )}
@@ -173,14 +173,37 @@ export default function ChatWidget() {
               {messages.map((msg) => {
                 if (msg.role === 'system') {
                   return (
-                    <div key={msg.id} className="flex justify-center my-6">
-                      <div className="bg-slate-100/80 border border-slate-200 text-slate-600 text-xs font-semibold px-4 py-2 rounded-xl text-center shadow-sm max-w-[85%]">
-                        {msg.content.includes("RESOLVED") ? (
-                           <span>Your issue has been <span className="font-bold text-emerald-600">RESOLVED</span> by Customer Care. Please click 'End Chat' to close.</span>
-                        ) : (
-                           msg.content
-                        )}
-                      </div>
+                    <div key={msg.id} className="flex justify-center my-3 w-full">
+                      {msg.content.includes("RESOLVED") ? (
+                        <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm">
+                          • ISSUE RESOLVED
+                        </div>
+                      ) : msg.content.includes("HUMAN AGENT JOINED") ? (
+                        <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          HUMAN AGENT JOINED
+                        </div>
+                      ) : (msg.content.includes("Ticket") || msg.content.includes("agent") || msg.content.includes("Escalating")) ? (
+                        <div className="w-[85%] bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] text-[13px] px-4 py-3 rounded-xl shadow-sm flex items-start gap-2.5">
+                           <div className="mt-0.5"><Headset className="w-4 h-4 flex-shrink-0" /></div>
+                           <span className="leading-relaxed font-medium">{msg.content}</span>
+                        </div>
+                      ) : (msg.content.includes("cancel") || msg.content.includes("success") || msg.content.includes("✅")) ? (
+                        <div className="w-[85%] bg-white border border-slate-200 text-slate-700 text-[13px] px-3.5 py-3 rounded-2xl rounded-tl-sm shadow-sm flex items-start gap-2">
+                           <span className="text-emerald-500">✅</span>
+                           <span className="leading-relaxed">{msg.content}</span>
+                        </div>
+                      ) : msg.content.includes("User clicked") ? (
+                        <div className="flex items-center gap-2 text-[11.5px] text-slate-400 italic w-full pl-12">
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                          {msg.content}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-[11.5px] text-slate-400 italic w-full pl-12">
+                          <RotateCcw className="w-3 h-3 text-slate-300" />
+                          {msg.content}
+                        </div>
+                      )}
                     </div>
                   );
                 }
@@ -189,72 +212,75 @@ export default function ChatWidget() {
                 <div
                   key={msg.id}
                   className={clsx(
-                    "flex gap-3 max-w-[85%]",
-                    msg.role === 'user' ? "ml-auto flex-row-reverse" : ""
+                    "flex gap-3",
+                    msg.role === 'user' ? "ml-auto flex-row-reverse max-w-[85%]" : "max-w-[85%]"
                   )}
                 >
                   <div className={clsx(
-                    "w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center shadow-sm",
+                    "w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center border",
                     msg.role === 'user' 
-                      ? "bg-slate-200 text-slate-700" 
-                      : (msg.isHuman ? "bg-gradient-to-tr from-emerald-400 to-teal-500 text-white" : "bg-gradient-to-tr from-primary to-accent text-white")
+                      ? "bg-purple-50 text-[#9333ea] border-purple-100" 
+                      : (msg.isHuman ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]" : "bg-purple-50 text-[#9333ea] border-purple-100")
                   )}>
                     {msg.role === 'user' ? (
-                      <User className="w-4 h-4" strokeWidth={2} />
+                      <User className="w-4 h-4" strokeWidth={2.5} />
                     ) : (
-                      msg.isHuman ? <Headset className="w-4 h-4" strokeWidth={2} /> : <Bot className="w-4 h-4" strokeWidth={2} />
+                      msg.isHuman ? <Headset className="w-4 h-4" strokeWidth={2.5} /> : <Bot className="w-4 h-4" strokeWidth={2.5} />
                     )}
                   </div>
                   <div className={clsx(
-                    "p-3 rounded-xl text-sm leading-relaxed shadow-sm",
+                    "p-3.5 rounded-2xl text-[13px] leading-relaxed shadow-sm",
                     msg.role === 'user'
-                      ? "bg-primary text-white rounded-tr-none whitespace-pre-line"
-                      : "bg-white text-slate-800 border border-slate-100 rounded-tl-none"
+                      ? "bg-[#9333ea] text-white rounded-tr-sm"
+                      : "bg-white text-slate-700 border border-slate-200 rounded-tl-sm"
                   )}>
+                    {msg.isHuman && <div className="text-[#059669] font-bold text-[11px] mb-1">Human Agent</div>}
                     {renderMessageContent(msg.content, msg.role === 'user')}
                   </div>
                 </div>
               )})}
 
-              {/* Typing Indicator */}
               {isTyping && (
                 <div className="flex gap-3 max-w-[85%]">
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-accent text-white flex-shrink-0 flex items-center justify-center shadow-sm">
-                    <Bot className="w-4 h-4" strokeWidth={2} />
+                  <div className="w-8 h-8 rounded-full bg-purple-50 text-[#9333ea] border border-purple-100 flex-shrink-0 flex items-center justify-center shadow-sm">
+                    <Bot className="w-4 h-4" strokeWidth={2.5} />
                   </div>
-                  <div className="bg-white border border-slate-100 text-slate-800 p-3 rounded-xl rounded-tl-none flex items-center gap-2 shadow-sm">
-                    <Loader2 className="w-4 h-4 animate-spin text-muted" strokeWidth={2} />
-                    <span className="text-xs text-muted font-medium">Assistant is thinking...</span>
+                  <div className="bg-white border border-slate-200 text-slate-700 p-3.5 rounded-2xl rounded-tl-sm flex items-center gap-2 shadow-sm">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#9333ea]" strokeWidth={2} />
+                    <span className="text-[13px] text-slate-400 italic">
+                      {currentBotAction ? currentBotAction : "Thinking..."}
+                    </span>
                   </div>
                 </div>
               )}
 
               {/* Approval Card */}
               {pendingApproval && (
-                <div className="flex gap-3 max-w-[90%]">
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-amber-400 to-orange-500 text-white flex-shrink-0 flex items-center justify-center shadow-sm">
-                    <Bot className="w-4 h-4" strokeWidth={2} />
+                <div className="flex gap-3 max-w-[95%]">
+                  <div className="w-8 h-8 rounded-full bg-purple-50 text-[#9333ea] border border-purple-100 flex-shrink-0 flex items-center justify-center shadow-sm mt-1">
+                    <Bot className="w-4 h-4" strokeWidth={2.5} />
                   </div>
-                  <div className="bg-white border-2 border-amber-200 text-slate-800 p-4 rounded-xl rounded-tl-none shadow-md w-full">
-                    <div className="font-bold text-xs tracking-wider uppercase text-amber-800 mb-2 flex items-center gap-1">
-                       ⚠️ Action Required
+                  <div className="bg-[#FFFBEB] border border-[#FDE68A] text-slate-800 p-4 rounded-xl rounded-tl-sm shadow-sm w-full">
+                    <div className="font-bold text-[13px] text-[#D97706] mb-1.5 flex items-center gap-1.5">
+                       <AlertTriangle className="w-4 h-4" strokeWidth={2.5} /> 
+                       {pendingApproval.message.includes('?') ? pendingApproval.message.split('?')[0] + '?' : 'Action Required'}
                     </div>
-                    <div className="text-sm mb-4 leading-relaxed font-medium text-slate-700 whitespace-pre-wrap">
-                      {pendingApproval.message}
+                    <div className="text-[12.5px] mb-4 leading-relaxed font-medium text-[#D97706] opacity-90 whitespace-pre-wrap ml-5">
+                      {pendingApproval.message.includes('?') ? pendingApproval.message.substring(pendingApproval.message.indexOf('?') + 1).trim() : pendingApproval.message}
                     </div>
                     
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 ml-5">
                       <button 
                         onClick={() => sendApprovalResponse(true)}
-                        className="flex-1 bg-green-500 hover:bg-green-600 text-white text-sm font-bold py-2 rounded-lg transition-colors cursor-pointer shadow-sm shadow-green-500/20"
+                        className="flex-1 bg-[#EA580C] hover:bg-orange-700 text-white text-[13px] font-semibold py-2 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
                       >
-                        Approve
+                        <Check className="w-4 h-4" strokeWidth={3} /> Approve
                       </button>
                       <button 
                         onClick={() => sendApprovalResponse(false)}
-                        className="flex-1 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-sm font-bold py-2 rounded-lg transition-colors cursor-pointer"
+                        className="flex-1 bg-white hover:bg-orange-50 text-[#EA580C] border border-[#EA580C] text-[13px] font-semibold py-2 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        Cancel
+                        <XIcon className="w-4 h-4" strokeWidth={3} /> Deny
                       </button>
                     </div>
                   </div>
@@ -297,12 +323,12 @@ export default function ChatWidget() {
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     placeholder="Ask a question..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-4 pr-12 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-medium"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-4 pr-12 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium"
                   />
                   <button
                     type="submit"
                     disabled={!inputValue.trim() || isTyping || pendingApproval !== null}
-                    className="absolute right-2 p-2 bg-primary hover:bg-primary-hover text-white rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                    className="absolute right-2 p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                   >
                     <Send className="w-4 h-4" strokeWidth={2} />
                   </button>

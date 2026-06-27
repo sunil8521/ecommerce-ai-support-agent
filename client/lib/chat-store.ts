@@ -36,9 +36,9 @@ interface ChatState {
   socket: Socket | null;
   isLoadingHistory: boolean;
   hasLoadedHistory: boolean;
-  isAssignedToHuman: boolean;
   isResolved: boolean;
   pendingApproval: ApprovalRequest | null;
+  currentBotAction: string | null;
   setIsOpen: (isOpen: boolean) => void;
   openChat: () => void;
   initSocket: () => void;
@@ -65,6 +65,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   isAssignedToHuman: false,
   isResolved: false,
   pendingApproval: null,
+  currentBotAction: null,
 
   resetState: () => {
     const { socket } = get();
@@ -83,6 +84,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       isAssignedToHuman: false,
       isResolved: false,
       pendingApproval: null,
+      currentBotAction: null,
     });
   },
 
@@ -165,7 +167,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
           content: data.content,
           isHuman: data.isHuman 
         }],
-        isTyping: false
+        isTyping: false,
+        currentBotAction: null
       }));
     });
 
@@ -174,7 +177,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
       if (data.checkPointId && data.checkPointId !== activeThreadId) return;
       set((prev) => ({
         messages: [...prev.messages, { id: generateId(), role: 'assistant', content: `❌ Error: ${data.error}` }],
-        isTyping: false
+        isTyping: false,
+        currentBotAction: null
       }));
     });
     
@@ -198,6 +202,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const activeThreadId = get().checkPointId;
       if (data.checkPointId && data.checkPointId !== activeThreadId) return;
       set({ pendingApproval: data.payload, isTyping: false });
+    });
+
+    newSocket.on('bot-action', (data: { action: string, checkPointId?: string }) => {
+      const activeThreadId = get().checkPointId;
+      if (data.checkPointId && data.checkPointId !== activeThreadId) return;
+      set({ currentBotAction: data.action });
     });
 
     // Seamless transition: admin joined the chat
@@ -299,9 +309,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
     const state = get();
     if (!state.socket || !state.checkPointId || !state.pendingApproval) return;
     
-    // Add context to the message
-    const actionText = state.pendingApproval.action || "this action";
-    const content = approved ? `✅ Approved: ${actionText}` : `❌ Declined: ${actionText}`;
+    const actionText = state.pendingApproval.action ? `'${state.pendingApproval.action}'` : "this action";
+    const content = approved ? `User clicked Approve for ${actionText}` : `User clicked Deny for ${actionText}`;
 
     state.socket.emit('action-approval-response', {
       checkPointId: state.checkPointId,
@@ -341,6 +350,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       isResolved: false,
       isAssignedToHuman: false,
       isOpen: false,
+      currentBotAction: null,
     });
   },
 
