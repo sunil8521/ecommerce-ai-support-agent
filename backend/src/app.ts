@@ -1,10 +1,12 @@
 import "dotenv/config";
 import express from "express";
 import type { Express, Request, Response, NextFunction } from "express";
+import cookieParser from "cookie-parser";
 import ERROR_CLASS from "./error/error.js";
 import { ERROR_MIDDLEWARE } from "./middleware/error.js";
 import AiRoutes from "./routes/ai.js"
-
+import userRoutes from "./routes/user.js";
+import paymentRoutes from "./routes/payment.js";
 
 
 const app: Express = express();
@@ -13,12 +15,15 @@ app.use(express.json());
 app.use(express.urlencoded({
   extended: true
 }));
+app.use(cookieParser());
 
 
 app.use("/llm", AiRoutes) //all llm routes
+app.use("/api", userRoutes)
+app.use("/api/payment", paymentRoutes)
 
 
-app.get("/", (req: Request, res: Response) => {
+app.get("/check", (req: Request, res: Response) => {
   res.json({ message: "Welcome to the Support Agent Backend API!" });
 });
 

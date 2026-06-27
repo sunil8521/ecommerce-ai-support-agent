@@ -3,8 +3,12 @@ import { prisma } from "./lib/prisma.js";
 import http from "http"
 import { InitSocketServer } from "./socket.js";
 // import { connectRedis } from "./lib/redis.js"
-import { startDocumentWorker } from "./workers/documentWorker.js"
+import { startDocumentLoadWorker } from "./workers/documentLoadWorker.js"
+
+import { startQueryProcessingWorker } from "./workers/queryProcessingWorker.js"
+
 import { InitVectorStore } from "./lib/vectordb.js";
+import { checkpointInit } from "./lib/llmCheckpoint.js";
 
 const server = http.createServer(app);
 
@@ -23,8 +27,9 @@ async function startServer() {
     await prisma.$connect();
     console.log("Database connected successfully!");
     await InitVectorStore()
-    await startDocumentWorker() // Start worker LAST, after DB is ready
-
+    await checkpointInit();
+    await startDocumentLoadWorker() // Start worker LAST, after DB is ready
+    await startQueryProcessingWorker()
 
     server.listen(PORT, () => {
       console.log(`🚀 Server is running on http://localhost:${PORT}`);

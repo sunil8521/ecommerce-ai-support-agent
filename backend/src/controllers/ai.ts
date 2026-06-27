@@ -1,7 +1,10 @@
 import type { Request, Response, NextFunction } from "express"
 import ERROR_CLASS, { ASYNC_HANDLER } from "../error/error.js"
-import { documentProcessingQueue } from "../queues/documentQueue.js"
-
+import { documentLoadQueue } from "../queues/documentQueue.js"
+import { prisma } from "../lib/prisma.js"
+import { vectorStoreConnection } from "../lib/vectordb.js"
+import fs from "fs/promises"
+import path from "path"
 
 // ═══════════════════════════════════════════════════════
 // POST /llm/upload
@@ -14,20 +17,74 @@ export const uploadDocuments = ASYNC_HANDLER(async (req: Request, res: Response,
     throw new ERROR_CLASS(400, "No files uploaded")
   }
 
+  const documentRecords = await Promise.all(
+    files.map(file =>
+      prisma.document.create({
+        data: {
+          filename: file.originalname,
+          filePath: file.path,
+          status: "UPLOADED"
+        }
+      })
+    )
+  );
+  const documentIDs = documentRecords.map((val) => val.id)
 
-  const job = await documentProcessingQueue.add("process-documents", {
-    files
+
+  await documentLoadQueue.add("load-document", {
+    filePaths: files.map((file) => file.path)
+    , documentIDs
   });
 
-  console.log(`[Queue] Job added with ID: ${job.id}`);
-    res.status(202).json({
+  res.status(202).json({
     success: true,
     message: `Background processing started for ${files.length} file(s)`,
-    jobId: job.id,
   })
 
 
 
+})
+
+// ═══════════════════════════════════════════════════════
+// GET /llm/documents
+// ═══════════════════════════════════════════════════════
+export const getDocuments = ASYNC_HANDLER(async (req: Request, res: Response, next: NextFunction) => {
+  const documents = await prisma.document.findMany({
+    orderBy: { createdAt: "desc" }
+  });
+
+  res.status(200).json({
+    success: true,
+    documents
+  });
+})
+
+// ═══════════════════════════════════════════════════════
+// DELETE /llm/documents/:id
+// ═══════════════════════════════════════════════════════
+export const deleteDocument = ASYNC_HANDLER(async (req: Request, res: Response, next: NextFunction) => {
+  const { id } = req.params as { id: string };
+
+  const document = await prisma.document.findUnique({ where: { id } });
+  if (!document) {
+    throw new ERROR_CLASS(404, "Document not found");
+  }
+
+  // Delete from vector store
+  await vectorStoreConnection.delete({
+    filter: { documentId: id }
+  }).catch((err) => console.log("No existing vectors found to delete, skipping.", err));
+
+  // Delete from database
+  await prisma.document.delete({ where: { id } });
+
+  // Delete physical file if exists
+  await fs.unlink(document.filePath).catch(() => { });
+
+  res.status(200).json({
+    success: true,
+    message: "Document deleted successfully",
+  });
 })
 
 
