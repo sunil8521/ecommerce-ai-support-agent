@@ -9,7 +9,6 @@ import {
   Brain,
   ArrowRight,
   Sparkles,
-  ChevronRight,
   MessageSquare,
   AlertTriangle,
   CheckCircle2,
@@ -17,10 +16,7 @@ import {
   UserCircle,
   Shield,
   Zap,
-  Globe,
   Server,
-  HardDrive,
-  Cpu,
 } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
@@ -100,14 +96,6 @@ function HeroSection() {
           ))}
         </div>
       </div>
-
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-slate-500">
-        <span className="text-xs">Scroll to explore</span>
-        <div className="w-5 h-8 border-2 border-slate-600 rounded-full flex items-start justify-center p-1">
-          <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" />
-        </div>
-      </div>
     </section>
   );
 }
@@ -170,15 +158,15 @@ function FeaturesSection() {
   return (
     <section
       id="features"
-      className="relative py-24 sm:py-32 bg-gradient-to-b from-[#0F172A] via-[#0F172A] to-slate-50"
+      className="relative py-24 sm:py-32 bg-white"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section header */}
         <div className="text-center mb-16">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#0F172A] mb-4">
             What This Agent Can Do
           </h2>
-          <p className="text-slate-400 text-lg max-w-2xl mx-auto">
+          <p className="text-slate-500 text-lg max-w-2xl mx-auto">
             A complete AI support system with enterprise-grade features built
             for real business scenarios.
           </p>
@@ -189,7 +177,7 @@ function FeaturesSection() {
           {features.map((feature) => (
             <div
               key={feature.title}
-              className="premium-card-dark p-6 group hover:border-indigo-500/30 transition-all duration-300"
+              className="premium-card-hover p-6 group"
             >
               {/* Icon */}
               <div
@@ -198,10 +186,10 @@ function FeaturesSection() {
                 <feature.icon className="w-6 h-6" />
               </div>
 
-              <h3 className="text-lg font-semibold text-white mb-3">
+              <h3 className="text-lg font-semibold text-[#0F172A] mb-3">
                 {feature.title}
               </h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
+              <p className="text-slate-500 text-sm leading-relaxed">
                 {feature.description}
               </p>
             </div>
@@ -459,9 +447,9 @@ function ArchitectureSection() {
     <section className="relative py-24 sm:py-32 bg-white overflow-hidden">
       <div className="absolute inset-0 dot-grid-dark opacity-20" />
 
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section header */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-50 border border-violet-100 text-violet-600 text-sm font-medium mb-4">
             <Server className="w-4 h-4" />
             System Design
@@ -474,90 +462,16 @@ function ArchitectureSection() {
           </p>
         </div>
 
-        {/* Architecture diagram */}
-        <div className="bg-slate-50 rounded-2xl p-8 sm:p-12 border border-slate-100">
-          {/* Row 1: User to Agent */}
-          <div className="flex flex-col lg:flex-row items-center justify-center gap-4 mb-8">
-            <FlowBox label="User Message" icon={MessageSquare} />
-            <FlowArrow />
-            <FlowBox label="Socket.IO Gateway" icon={Globe} highlight="queue" />
-            <FlowArrow />
-            <FlowBox label="BullMQ Queue" icon={Layers} highlight="queue" />
-            <FlowArrow />
-            <FlowBox label="LangGraph Agent" icon={Bot} highlight="agent" />
-          </div>
-
-          {/* Row 2: Agent to Data sources */}
-          <div className="flex items-center justify-center mb-8">
-            <div className="h-8 w-px bg-slate-300" />
-          </div>
-
-          <div className="flex flex-col lg:flex-row items-center justify-center gap-4 mb-8">
-            <FlowBox label="PGVector (RAG)" icon={Database} highlight="db" />
-            <FlowArrow bidirectional />
-            <FlowBox label="PostgreSQL (Orders)" icon={HardDrive} highlight="db" />
-            <FlowArrow bidirectional />
-            <FlowBox label="MongoDB (Memory)" icon={Cpu} highlight="db" />
-          </div>
-
-          {/* Bidirectional arrow up */}
-          <div className="flex items-center justify-center mb-8">
-            <div className="h-8 w-px bg-slate-300" />
-          </div>
-
-          {/* Row 3: Response back */}
-          <div className="flex flex-col lg:flex-row items-center justify-center gap-4">
-            <FlowBox label="AI Response" icon={Sparkles} highlight="agent" />
-            <FlowArrow />
-            <FlowBox label="Socket.IO Emit" icon={Globe} highlight="queue" />
-            <FlowArrow />
-            <FlowBox label="User Receives" icon={CheckCircle2} />
-          </div>
+        {/* Architecture diagram image */}
+        <div className="bg-slate-50 rounded-2xl p-4 sm:p-8 shadow-lg border border-slate-200">
+          <img
+            src="/architecture.png"
+            alt="AI Support Agent Architecture — showing the flow from User Chat Widget through Socket.IO, BullMQ, LangGraph Agent, to RAG/DB/Memory, and back via Socket.IO to the client"
+            className="w-full h-auto rounded-lg"
+          />
         </div>
       </div>
     </section>
-  );
-}
-
-function FlowBox({
-  label,
-  icon: Icon,
-  highlight,
-}: {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  highlight?: "db" | "queue" | "agent";
-}) {
-  const highlightClass =
-    highlight === "db"
-      ? "flow-box-db"
-      : highlight === "queue"
-        ? "flow-box-queue"
-        : highlight === "agent"
-          ? "flow-box-agent"
-          : "flow-box";
-
-  return (
-    <div className={`${highlightClass} flex items-center gap-2.5 whitespace-nowrap`}>
-      <Icon className="w-4 h-4 flex-shrink-0" />
-      {label}
-    </div>
-  );
-}
-
-function FlowArrow({ bidirectional }: { bidirectional?: boolean }) {
-  if (bidirectional) {
-    return (
-      <div className="flow-arrow flex-col gap-0.5 hidden lg:flex">
-        <ChevronRight className="w-4 h-4 rotate-[-90deg]" />
-        <ChevronRight className="w-4 h-4 rotate-90" />
-      </div>
-    );
-  }
-  return (
-    <div className="flow-arrow hidden lg:flex">
-      <ChevronRight className="w-5 h-5" />
-    </div>
   );
 }
 
@@ -633,6 +547,7 @@ export default function LandingPage() {
   return (
     <main className="flex-1">
       <HeroSection />
+
       <FeaturesSection />
       <ChatShowcaseSection />
       <ArchitectureSection />

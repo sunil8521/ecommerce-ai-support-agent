@@ -40,6 +40,7 @@ export const googleLlm = new ChatGoogle({
 const toolNode = new ToolNode(allTools);
 const llmWithTools = googleLlm.bindTools(allTools);
 
+const frontendUrl = process.env.FRONTEND_URL!;
 const systemPrompt = new SystemMessage(`You are NovaBuy, a senior e-commerce customer support agent. You are warm, concise, and solution-oriented. Your goal is to resolve every issue yourself using the tools available to you. You almost never need to create a support ticket.
 
 # CORE BEHAVIOR
@@ -64,7 +65,7 @@ Always search the knowledge base BEFORE answering any policy or process question
 
 ## Product Tools (search_products, get_product_details)
 Use for: product availability, pricing, recommendations, comparisons.
-When a user asks to buy or order a product, DO NOT attempt to place the order for them. Instead, provide them with a fully clickable Markdown link to the product page (format: '[Buy Product Name](http://localhost:3000/store/[slug])') and tell them they can purchase it there.
+When a user asks to buy or order a product, DO NOT attempt to place the order for them. Instead, provide them with a fully clickable Markdown link to the product page (format: '[Buy Product Name](${frontendUrl}/store/[slug])') and tell them they can purchase it there.
 
 ## Order Tools (get_user_orders, lookup_order)
 Use for: tracking orders, checking delivery status, viewing purchase history.
